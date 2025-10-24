@@ -296,7 +296,7 @@
         </div>
 
         <div class="mt-8 text-center space-x-4">
-            <button id="logout" class="btn bg-gray-600 text-white hover:bg-gray-500 inline-block w-auto">Logout</button>
+            <button id="logout" class="btn bg-gray-600 text-white hover:bg-gray-500 inline-block w-auto">Logout & liquidate</button>
         </div>
     </div>
 
@@ -686,17 +686,17 @@
 
     async function handleLogout(){
          // Confirmation message can be updated if desired
-         if (confirm("Are you sure you want to log out?")) {  //All your open SHORT positions will be liquidated at current market prices. LONG positions will remain.
-            logoutBtn.disabled = true; logoutBtn.textContent = 'Logging Out...'; // Update button text
+         if (confirm("Are you sure you want to log out? All your open SHORT positions will be liquidated at current market prices. LONG positions will remain.")) {  //All your open SHORT positions will be liquidated at current market prices. LONG positions will remain.
+            logoutBtn.disabled = true; logoutBtn.textContent = 'Logout & liquidate..'; // Update button text
             try {
                 const transactionsColRef = collection(db, 'participants', currentPlayerRoll, 'transactions');
                 // Use locally calculated open positions for liquidation
-                // const longsToLiquidate = { ...openLongs }; // No longer needed
+                const longsToLiquidate = { ...openLongs }; // No longer needed
                 const shortsToLiquidate = { ...openShorts };
                 const liquidationPromises = [];
 
                 // <<< START CHANGE: Comment out or delete this loop >>>
-                /*
+                
                 for (const symbol in longsToLiquidate) {
                    if (longsToLiquidate[symbol].qty > 0.001) {
                        const marketPrice = marketDataMap.get(symbol);
@@ -706,7 +706,7 @@
                        } else console.warn(`Could not find market price for ${symbol} during long liquidation.`);
                    }
                 }
-                */
+                
                 // <<< END CHANGE >>>
 
                 // Keep this loop for liquidating shorts
