@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Dashboard - Warangal Trading Ring</title>
+    <link rel="icon" type="image/png" href="FinWiz_Logo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .dashboard-card {
+            background-color: #1f2937; /* gray-800 */
+            border-radius: 0.75rem; /* rounded-xl */
+            padding: 2rem;
+            border: 1px solid #374151; /* gray-700 */
+        }
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem; /* rounded-lg */
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+            border: 1px solid #4b5563;
+        }
+        .btn-primary {
+            background-color: #3b82f6; /* blue-500 */
+            color: white;
+            border-color: #3b82f6;
+        }
+        .btn-primary:hover {
+            background-color: #2563eb; /* blue-600 */
+        }
+         .btn-primary:disabled {
+            background-color: #4b5563;
+            border-color: #4b5563;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        .btn-secondary {
+            background-color: transparent;
+            color: #d1d5db;
+        }
+        .btn-secondary.active {
+            background-color: #374151;
+            border-color: #3b82f6;
+            color: #3b82f6;
+        }
+        .btn-secondary:hover:not(.active) {
+            background-color: #374151;
+        }
+        .btn-demo {
+             background-color: #f59e0b; /* amber-500 */
+             border-color: #f59e0b;
+             color: white;
+        }
+         .btn-demo:hover {
+             background-color: #d97706; /* amber-600 */
+        }
+         .btn-demo.active {
+             background-color: #4b5563; /* Use gray when active */
+             border-color: #f59e0b;
+             color: #f59e0b;
+        }
+        .btn-danger {
+            background-color: #dc2626; /* red-600 */
+            border-color: #dc2626;
+            color: white;
+        }
+        .btn-danger:hover {
+            background-color: #b91c1c; /* red-700 */
+        }
+        .btn-danger:disabled {
+             background-color: #4b5563;
+            border-color: #4b5563;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+
+        .table-container {
+            max-height: 80vh; /* Increased height slightly */
+            overflow-y: auto;
+        }
+        .round-buttons-container {
+            max-height: 50vh; /* Increased height */
+            overflow-y: auto;
+            padding-right: 0.5rem; /* Add padding for scrollbar */
+        }
+         /* Custom scrollbar styles */
+        .round-buttons-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        .round-buttons-container::-webkit-scrollbar-track {
+            background: #374151; /* gray-700 */
+            border-radius: 10px;
+        }
+        .round-buttons-container::-webkit-scrollbar-thumb {
+            background: #6b7280; /* gray-500 */
+            border-radius: 10px;
+        }
+        .round-buttons-container::-webkit-scrollbar-thumb:hover {
+            background: #9ca3af; /* gray-400 */
+        }
+
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 p-4 lg:p-8">
+
+    <div class="w-full max-w-screen-2xl mx-auto">
+        <header class="mb-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+             <div>
+                 <h1 class="text-4xl font-bold text-white">Panel Dashboard</h1>
+                 <p class="text-xl text-gray-400 mt-1">Market Data & Round Control</p>
+            </div>
+             <div class="space-x-4">
+                 <a href="monitor.html" class="btn btn-secondary !w-auto">View Monitor</a>
+                 <button id="logout-btn" class="btn btn-danger !w-auto">Logout</button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <!-- Left Column: Controls -->
+            <div class="lg:col-span-1 space-y-8">
+                <!-- Box 1: File Upload -->
+                <div class="dashboard-card">
+                    <h2 class="text-2xl font-semibold text-white mb-4">1. Load Market Data</h2>
+                    <label for="csv-upload" class="block text-sm font-medium text-gray-400">Upload New CSV File</label>
+                    <input type="file" id="csv-upload" accept=".csv" class="mt-1 block w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-500 file:text-white hover:file:bg-blue-600">
+                </div>
+
+                <!-- Box 2: Round Control -->
+                <div class="dashboard-card">
+                    <h2 class="text-2xl font-semibold text-white mb-2">2. Control Rounds</h2>
+                    <p class="text-sm text-gray-400 mb-4">Select a round to activate.</p>
+                    <div id="round-buttons" class="round-buttons-container grid grid-cols-1 gap-2">
+                       <p class="text-sm text-gray-500 col-span-1">Please upload a CSV with a 'Round' column first.</p>
+                       <!-- Demo and Round 1-6 buttons will be added here -->
+                    </div>
+                    <div class="mt-6 border-t border-gray-600 pt-6 space-y-4">
+                         <button id="set-active-round" class="btn btn-primary" disabled>Set Active Round</button>
+                         <button id="end-game-btn" class="btn btn-danger">End Game</button> <!-- End Game Button -->
+                         <p id="panel-status" class="text-center text-green-400 h-4 mt-2"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Data Display -->
+            <div class="lg:col-span-3">
+                 <div class="dashboard-card">
+                    <h2 class="text-2xl font-semibold text-white mb-4">Market Data Sheet</h2>
+                    <div id="table-container" class="table-container">
+                        <table id="csv-table" class="w-full text-sm text-left text-gray-400">
+                           <thead class="text-xs text-gray-300 uppercase bg-gray-700 sticky top-0">
+                                <!-- Header will be generated here -->
+                           </thead>
+                           <tbody>
+                                <tr><td id="table-placeholder" class="p-4 text-center">Loading saved data...</td></tr>
+                           </tbody>
+                        </table>
+                    </div>
+                 </div>
+            </div>
+        </div>
+    </div>
+    
+    <script type="module">
+        // --- Firebase Imports ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Config ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyBMX0otf01Gq7phSuuMix3CvzQaJJ5Cax0",
+                authDomain: "wtr-finwiz.firebaseapp.com",
+                projectId: "wtr-finwiz",
+                storageBucket: "wtr-finwiz.firebasestorage.app",
+                messagingSenderId: "343897117079",
+                appId: "1:343897117079:web:6d2a490c7ca743dcbf34d2",
+                measurementId: "G-BK6WYWHLWX"
+        };
+        
+        // --- Firebase Initialization ---
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+
+        // --- DOM Elements ---
+        const csvUpload = document.getElementById('csv-upload');
+        const csvTable = document.getElementById('csv-table');
+        const roundButtonsContainer = document.getElementById('round-buttons');
+        const setActiveRoundBtn = document.getElementById('set-active-round');
+        const endGameBtn = document.getElementById('end-game-btn'); // End Game Button
+        const panelStatus = document.getElementById('panel-status');
+        const tablePlaceholder = document.getElementById('table-placeholder');
+        const logoutBtn = document.getElementById('logout-btn');
+
+
+        let originalData = []; // To store the long-format data for Firebase
+        let selectedRound = null;
+        let isDemoRoundSelected = false;
+
+        // --- Functions ---
+        
+        function pivotDataForDisplay(longData) {
+            // ... (pivot function remains the same as before)
+             if (longData.length === 0) return { pivotedData: [], companyHeaders: [] };
+            const headers = Object.keys(longData[0]);
+            const roundHeader = headers.find(h => h.toUpperCase() === 'ROUND');
+            const companyHeader = headers.find(h => h.toUpperCase() === 'COMPANY');
+            const valueHeader = headers.find(h => h.toUpperCase() === 'VALUE');
+            if (!roundHeader || !companyHeader || !valueHeader) {
+                console.error("CSV must contain 'Round', 'Company', and 'Value' columns for pivoting.");
+                return { pivotedData: [], companyHeaders: [] };
+            }
+            const companyHeaders = [...new Set(longData.map(row => row[companyHeader]))].sort();
+            const groupedByRound = {};
+            longData.forEach(row => {
+                const round = row[roundHeader];
+                const company = row[companyHeader];
+                const value = row[valueHeader];
+                if (!groupedByRound[round]) groupedByRound[round] = { [roundHeader]: round };
+                groupedByRound[round][company] = value;
+            });
+            const pivotedData = Object.values(groupedByRound).sort((a,b) => parseFloat(a[roundHeader]) - parseFloat(b[roundHeader])); // Sort numerically
+            return { pivotedData, companyHeaders };
+        }
+
+        function displayPivotedCSV(pivotedData, companyHeaders) {
+            // ... (display function remains the same as before)
+            const tableHead = csvTable.querySelector('thead');
+            const tableBody = csvTable.querySelector('tbody');
+            tableHead.innerHTML = '';
+            tableBody.innerHTML = '';
+            if (pivotedData.length === 0) {
+                 tableBody.innerHTML = '<tr><td id="table-placeholder" class="p-4 text-center">No data loaded. Please upload a CSV file with correct format.</td></tr>';
+                return;
+            }
+            const allHeaders = ['Round', ...companyHeaders];
+            const headerRow = document.createElement('tr');
+            allHeaders.forEach(header => {
+                const th = document.createElement('th');
+                th.scope = 'col'; th.className = 'px-6 py-3'; th.textContent = header;
+                headerRow.appendChild(th);
+            });
+            tableHead.appendChild(headerRow);
+            pivotedData.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'bg-gray-800 border-b border-gray-700';
+                allHeaders.forEach(header => {
+                    const td = document.createElement('td');
+                    td.className = 'px-6 py-4'; td.textContent = row[header] || '-';
+                    tr.appendChild(td);
+                });
+                tableBody.appendChild(tr);
+            });
+        }
+        
+        function generateRoundButtons(data) {
+             const roundHeader = Object.keys(data[0] || {}).find(h => h.toUpperCase() === 'ROUND');
+            if(!roundHeader) {
+                roundButtonsContainer.innerHTML = '<p class="text-sm text-red-500 col-span-1">CSV must contain a "Round" column.</p>';
+                setActiveRoundBtn.disabled = true;
+                return;
+            }
+
+            const expectedRounds = ["0", "1", "2", "3", "4", "5", "6"]; 
+            
+            roundButtonsContainer.innerHTML = ''; 
+            
+            // Add Demo Round Button first
+            const demoButton = document.createElement('button');
+            demoButton.className = 'btn btn-demo'; 
+            demoButton.textContent = `Demo Round`;
+            demoButton.dataset.round = "-1"; 
+            demoButton.addEventListener('click', () => handleRoundSelection("0", true, demoButton));
+            roundButtonsContainer.appendChild(demoButton);
+
+            // Add Main Round Buttons (0-5)
+            for (let i = 0; i <= 5; i++) {
+                const roundNumStr = String(i);
+                const button = document.createElement('button');
+                button.className = 'btn btn-secondary';
+                button.textContent = `Round ${roundNumStr}`;
+                button.dataset.round = roundNumStr;
+                button.addEventListener('click', () => handleRoundSelection(roundNumStr, false, button));
+                roundButtonsContainer.appendChild(button);
+            }
+
+            setActiveRoundBtn.disabled = false; 
+        }
+        
+        function handleRoundSelection(roundNumStr, isDemo, buttonElement) {
+             document.querySelectorAll('#round-buttons .btn').forEach(btn => btn.classList.remove('active'));
+             buttonElement.classList.add('active');
+             selectedRound = roundNumStr;
+             isDemoRoundSelected = isDemo;
+             panelStatus.textContent = ''; 
+        }
+
+
+        async function saveDataToFirebase(dataToSave, headersToSave) {
+            try {
+                await signInAnonymously(auth); 
+                const marketDataRef = doc(db, 'market', 'uploadedCSV');
+                await setDoc(marketDataRef, {
+                    headers: headersToSave,
+                    data: dataToSave,
+                    uploadedAt: new Date()
+                });
+                console.log("CSV data saved to Firebase.");
+            } catch (error) {
+                console.error("Error saving data to Firebase:", error);
+            }
+        }
+
+        async function loadDataFromFirebase() {
+             try {
+                await signInAnonymously(auth);
+                const marketDataRef = doc(db, 'market', 'uploadedCSV');
+                const docSnap = await getDoc(marketDataRef);
+
+                if (docSnap.exists()) {
+                    const saved = docSnap.data();
+                    originalData = saved.data || [];
+                    const { pivotedData, companyHeaders } = pivotDataForDisplay(originalData);
+                    displayPivotedCSV(pivotedData, companyHeaders);
+                    generateRoundButtons(originalData);
+                    console.log("Loaded saved CSV data from Firebase.");
+                } else {
+                    tablePlaceholder.textContent = 'No saved data. Please upload a CSV file.';
+                     roundButtonsContainer.innerHTML = '<p class="text-sm text-gray-500 col-span-1">Please upload a CSV file first.</p>';
+                     setActiveRoundBtn.disabled = true;
+                }
+
+             } catch(error) {
+                console.error("Error loading data from Firebase:", error);
+                 if (error.code === 'auth/invalid-api-key') {
+                     tablePlaceholder.textContent = 'Firebase API Key is invalid. Please update firebaseConfig.';
+                } else {
+                     tablePlaceholder.textContent = 'Could not load data. Check console and Firebase rules.';
+                }
+             }
+        }
+        
+        async function setActiveRound() {
+            if (selectedRound === null) {
+                panelStatus.textContent = 'Please select a round first.';
+                panelStatus.className = 'text-center text-red-400 h-4 mt-2';
+                return;
+            }
+            
+            setActiveRoundBtn.disabled = true; 
+            setActiveRoundBtn.textContent = 'Activating...';
+            endGameBtn.disabled = true; // Disable end game while activating
+            panelStatus.textContent = '';
+
+
+            const roundHeader = Object.keys(originalData[0] || {}).find(h => h.toUpperCase() === 'ROUND');
+            const roundData = originalData.filter(row => row[roundHeader] === selectedRound);
+            
+            try {
+                 await signInAnonymously(auth); // Ensure auth
+                 // 1. Update the Current Round Data for players
+                 const marketDocRef = doc(db, 'market', 'currentRound');
+                 await setDoc(marketDocRef, {
+                     round: selectedRound,
+                     data: roundData,
+                     updatedAt: new Date()
+                 });
+
+                 // 2. Update the Game State
+                 const gameStateRef = doc(db, 'market', 'gameState');
+                 const currentGameStateSnap = await getDoc(gameStateRef);
+                 const currentGameStatus = currentGameStateSnap.exists() ? currentGameStateSnap.data().status : 'pending';
+
+                 let newStatus = currentGameStatus;
+                 let newInitialBalance = (currentGameStatus === 'active' || currentGameStatus === 'ended') ? 100000 : 10000; // Keep 1L if already active or ended
+                 let triggerReset = false; // Reset the trigger flag
+
+                 if (isDemoRoundSelected) {
+                     newStatus = 'demo';
+                     newInitialBalance = 10000;
+                 } else if (currentGameStatus === 'demo' || currentGameStatus === 'pending') {
+                     newStatus = 'active';
+                     newInitialBalance = 100000; 
+                     triggerReset = true; // Set trigger reset flag
+                 } else if (currentGameStatus === 'ended') {
+                      newStatus = 'active'; // Allow restarting game after ending
+                      // Balance remains 100000, no reset needed again usually
+                 }
+                 
+                 await setDoc(gameStateRef, {
+                    status: newStatus,
+                    initialBalance: newInitialBalance,
+                    activeRound: selectedRound,
+                    triggerReset: triggerReset, 
+                    updatedAt: new Date()
+                 });
+
+                 panelStatus.textContent = `${isDemoRoundSelected ? 'Demo Round' : 'Round ' + selectedRound} is now active!`;
+                 panelStatus.className = 'text-center text-green-400 h-4 mt-2';
+
+            } catch (error) {
+                 console.error("Error setting active round:", error);
+                 panelStatus.textContent = 'Error pushing data. Check console.';
+                 panelStatus.className = 'text-center text-red-400 h-4 mt-2';
+            } finally {
+                 setActiveRoundBtn.disabled = false;
+                 setActiveRoundBtn.textContent = 'Set Active Round';
+                 endGameBtn.disabled = false; // Re-enable end game
+            }
+        }
+
+        async function handleEndGame() {
+            if (!confirm("Are you sure you want to end the game? Players will only be able to sell or cover existing positions.")) {
+                return;
+            }
+
+            endGameBtn.disabled = true;
+            setActiveRoundBtn.disabled = true; // Disable setting rounds too
+            endGameBtn.textContent = 'Ending Game...';
+            panelStatus.textContent = '';
+
+            try {
+                 await signInAnonymously(auth); // Ensure auth
+                 const gameStateRef = doc(db, 'market', 'gameState');
+                 await setDoc(gameStateRef, {
+                     status: 'ended', // Set status to ended
+                     // Keep other fields like initialBalance, activeRound as they were
+                 }, { merge: true }); // Merge to only update status
+
+                 panelStatus.textContent = 'Game Ended! Players can no longer Buy or Short.';
+                 panelStatus.className = 'text-center text-amber-400 h-4 mt-2';
+
+            } catch (error) {
+                 console.error("Error ending game:", error);
+                 panelStatus.textContent = 'Error ending game. Check console.';
+                 panelStatus.className = 'text-center text-red-400 h-4 mt-2';
+                 endGameBtn.disabled = false; // Re-enable on error
+                 setActiveRoundBtn.disabled = false;
+            } finally {
+                // Keep buttons disabled after successful end? Or re-enable 'Set Active Round' to potentially restart?
+                // Let's keep them disabled for now.
+                 endGameBtn.textContent = 'End Game';
+            }
+        }
+        
+        function handleLogout() {
+             window.location.href = 'panel.html'; 
+        }
+
+        // --- Event Listeners ---
+        csvUpload.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                const rows = text.split('\n').filter(row => row.trim() !== '');
+                if (rows.length < 2) {
+                     alert("CSV file seems empty or invalid.");
+                     return;
+                }
+                const headers = rows[0].split(',').map(h => h.trim().replace(/"/g, '')); 
+                
+                originalData = rows.slice(1).map(row => {
+                    const values = [];
+                    let currentVal = '';
+                    let inQuotes = false;
+                    for (let char of row) {
+                        if (char === '"' && !inQuotes) inQuotes = true;
+                        else if (char === '"' && inQuotes) inQuotes = false;
+                        else if (char === ',' && !inQuotes) { values.push(currentVal.trim()); currentVal = ''; } 
+                        else currentVal += char;
+                    }
+                    values.push(currentVal.trim()); 
+
+                    let obj = {};
+                    headers.forEach((header, index) => {
+                         obj[header] = values[index] ? values[index].replace(/"/g, '') : ''; 
+                    });
+                    return obj;
+                });
+                
+                const { pivotedData, companyHeaders } = pivotDataForDisplay(originalData);
+                if (!pivotedData || pivotedData.length === 0) {
+                     alert("Could not process CSV. Ensure it has 'Round', 'Company', and 'Value' columns.");
+                     return;
+                }
+                displayPivotedCSV(pivotedData, companyHeaders);
+                generateRoundButtons(originalData);
+                saveDataToFirebase(originalData, headers);
+            };
+            reader.readAsText(file);
+        });
+        
+        setActiveRoundBtn.addEventListener('click', setActiveRound);
+        endGameBtn.addEventListener('click', handleEndGame); // Added listener
+        logoutBtn.addEventListener('click', handleLogout); 
+        
+        document.addEventListener('DOMContentLoaded', loadDataFromFirebase);
+
+    </script>
+</body>
+</html>
+

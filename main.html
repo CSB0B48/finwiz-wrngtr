@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warangal Trading Ring - FinWiz</title>
+    <link rel="icon" type="image/png" href="FinWiz_Logo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .dashboard-card, .calculator-card, .portfolio-card { /* Added portfolio-card */
+            background-color: #1f2937; /* gray-800 */
+            border-radius: 0.75rem; /* rounded-xl */
+            padding: 2rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border: 1px solid #374151; /* gray-700 */
+        }
+        .form-input {
+            background-color: #374151; /* gray-700 */
+            border: 1px solid #4b5563; /* gray-600 */
+            color: #d1d5db; /* gray-300 */
+            border-radius: 0.5rem; /* rounded-lg */
+            padding: 0.75rem 1rem;
+            width: 100%;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: #3b82f6; /* blue-500 */
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5);
+        }
+        .form-input:read-only {
+            background-color: #4b5563; /* gray-600 */
+             cursor: not-allowed;
+             opacity: 0.7;
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem; /* rounded-lg */
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s, opacity 0.2s;
+        }
+        .btn-primary {
+            background-color: #3b82f6; /* blue-500 */
+            color: white;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background-color: #2563eb; /* blue-600 */
+        }
+        .btn:disabled {
+            background-color: #4b5563 !important; /* Ensure disabled style overrides hover */
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        .btn:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+        .result-area {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            text-align: center;
+            font-size: 1.125rem;
+            font-weight: 500;
+            min-height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #374151; /* gray-700 */
+            color: #d1d5db; /* gray-300 */
+        }
+        .profit {
+            color: #22c55e; /* green-500 */
+            background-color: rgba(34, 197, 94, 0.1);
+        }
+        .loss {
+            color: #ef4444; /* red-500 */
+            background-color: rgba(239, 68, 68, 0.1);
+        }
+        .ledger-table, .portfolio-table { /* Added portfolio-table */
+            width: 100%;
+            margin-top: 1rem; /* Reduced margin for portfolio tables */
+            border-collapse: collapse;
+        }
+        .data-table th, .ledger-table th, .portfolio-table th, /* Added portfolio-table */
+        .data-table td, .ledger-table td, .portfolio-table td { /* Added portfolio-table */
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #374151; /* gray-700 */
+            white-space: nowrap; /* Prevent wrapping in portfolio */
+        }
+        .data-table th, .ledger-table th, .portfolio-table th { /* Added portfolio-table */
+            background-color: #374151; /* gray-700 */
+            color: #9ca3af; /* gray-400 */
+            font-size: 0.875rem;
+            text-transform: uppercase;
+        }
+        .data-table td, .ledger-table td, .portfolio-table td { /* Added portfolio-table */
+            color: #d1d5db; /* gray-300 */
+        }
+        .text-buy { color: #ef4444; } /* Red for money out */
+        .text-sell { color: #22c55e; } /* Green for money in */
+        .text-short { color: #a855f7; } /* Purple for short */
+        .text-cover { color: #f97316; } /* Orange for cover */
+        .text-pnl-profit { color: #22c55e; }
+        .text-pnl-loss { color: #ef4444; }
+        .table-container {
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .portfolio-table-container { /* Specific container for portfolio */
+             max-height: 30vh; /* Adjust height as needed */
+             overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200">
+
+    <div id="app-container" class="w-full max-w-screen-2xl mx-auto p-4" style="display: none;">
+        <header class="flex flex-col sm:flex-row items-center justify-between text-center sm:text-left gap-6 mb-8 p-4 rounded-lg bg-gray-800/50">
+            <div>
+                <h1 class="text-4xl font-bold text-white">Warangal Trading Ring</h1>
+                <p class="text-xl text-gray-400">FinWiz Trading Terminal</p>
+                 <div class="mt-2">
+                    <span id="player-roll" class="text-lg text-gray-300 font-semibold"></span>
+                    <span id="game-phase" class="ml-4 text-lg text-amber-400 font-semibold">(LOADING...)</span>
+                </div>
+            </div>
+             <img src="FinWiz_Logo.png" alt="FinWiz Logo"
+                 class="h-16 w-auto rounded-lg border-2 border-gray-700 object-contain">
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+            <!-- Column 1: Market Data -->
+            <div class="dashboard-card h-full">
+                <h2 class="text-2xl font-semibold text-white mb-4">
+                    Current Market: Round <span id="round-number">...</span>
+                </h2>
+                <div class="table-container">
+                     <table id="market-table" class="w-full text-sm text-left text-gray-400 data-table">
+                        <thead class="text-xs text-gray-300 uppercase bg-gray-700 sticky top-0">
+                           <!-- JS will generate this -->
+                        </thead>
+                        <tbody>
+                           <tr><td class="p-4 text-center">Waiting for panel to start a round...</td></tr>
+                        </tbody>
+                     </table>
+                </div>
+            </div>
+
+            <!-- Column 2: Long Position Card -->
+            <div class="calculator-card">
+                <h2 class="text-2xl font-semibold mb-6 text-center text-blue-400">Long Position</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label for="long-stock-ticker" class="block text-sm font-medium mb-1 text-gray-400">Company Code</label>
+                        <input type="text" id="long-stock-ticker" class="form-input" placeholder="e.g., 101">
+                    </div>
+                    <div>
+                        <label for="long-quantity" class="block text-sm font-medium mb-1 text-gray-400">Quantity</label>
+                        <input type="number" id="long-quantity" class="form-input" placeholder="e.g., 100">
+                    </div>
+                    <div>
+                        <label for="long-price" class="block text-sm font-medium mb-1 text-gray-400">Price (₹)</label>
+                        <input type="number" id="long-price" class="form-input" placeholder="Auto-filled from code" readonly>
+                    </div>
+                    <div class="mt-2 text-right">
+                        <p class="text-gray-400">Total Amount: <span id="long-total-amount" class="font-semibold text-white">₹0.00</span></p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 !mt-6">
+                        <button id="log-buy" class="btn btn-primary w-full">Buy</button>
+                        <button id="log-sell" class="btn bg-green-600 text-white hover:bg-green-500 w-full">Sell</button>
+                    </div>
+                    <div id="long-result" class="result-area">
+                        <span>Enter details and choose an action.</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Column 3: Short Position Card -->
+            <div class="calculator-card">
+                <h2 class="text-2xl font-semibold mb-6 text-center text-red-400">Short Position</h2>
+                <div class="space-y-4">
+                     <div>
+                        <label for="short-stock-ticker" class="block text-sm font-medium mb-1 text-gray-400">Company Code</label>
+                        <input type="text" id="short-stock-ticker" class="form-input" placeholder="e.g., 102">
+                    </div>
+                    <div>
+                        <label for="short-quantity" class="block text-sm font-medium mb-1 text-gray-400">Quantity</label>
+                        <input type="number" id="short-quantity" class="form-input" placeholder="e.g., 50">
+                    </div>
+                    <div>
+                        <label for="short-price" class="block text-sm font-medium mb-1 text-gray-400">Price (₹)</label>
+                        <input type="number" id="short-price" class="form-input" placeholder="Auto-filled from code" readonly>
+                    </div>
+                    <div class="mt-2 text-right">
+                        <p class="text-gray-400">Total Amount: <span id="short-total-amount" class="font-semibold text-white">₹0.00</span></p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 !mt-6">
+                        <button id="log-short" class="btn bg-purple-600 hover:bg-purple-500 text-white w-full">Short Sell</button>
+                        <button id="log-cover" class="btn bg-orange-600 text-white hover:bg-orange-500 w-full">Cover</button>
+                    </div>
+                    <div id="short-result" class="result-area">
+                         <span>Enter details and choose an action.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- New Portfolio Section -->
+        <div class="mt-8 portfolio-card">
+             <h2 class="text-2xl font-semibold mb-4 text-center text-gray-300">Player Portfolio</h2>
+             <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                 <div>
+                     <h3 class="text-lg font-semibold text-blue-400 mb-2">Long Positions</h3>
+                     <div class="portfolio-table-container overflow-x-auto">
+                         <table class="portfolio-table w-full">
+                             <thead>
+                                 <tr>
+                                     <th>Code</th>
+                                     <th>Qty</th>
+                                     <th>Avg. Buy (₹)</th>
+                                     <th>Current Value (₹)</th>
+                                     <th>Unrealized P/L (₹)</th>
+                                 </tr>
+                             </thead>
+                             <tbody id="long-portfolio-body">
+                                 <tr><td colspan="5" class="p-4 text-center">No long positions open.</td></tr>
+                             </tbody>
+                         </table>
+                     </div>
+                 </div>
+                 <div>
+                     <h3 class="text-lg font-semibold text-red-400 mb-2">Short Positions</h3>
+                     <div class="portfolio-table-container overflow-x-auto">
+                         <table class="portfolio-table w-full">
+                             <thead>
+                                 <tr>
+                                     <th>Code</th>
+                                     <th>Qty</th>
+                                     <th>Avg. Short (₹)</th>
+                                     <th>Current Value (₹)</th>
+                                     <th>Unrealized P/L (₹)</th>
+                                 </tr>
+                             </thead>
+                             <tbody id="short-portfolio-body">
+                                 <tr><td colspan="5" class="p-4 text-center">No short positions open.</td></tr>
+                             </tbody>
+                         </table>
+                     </div>
+                 </div>
+             </div>
+        </div>
+
+
+        <!-- Transaction Ledger -->
+        <div class="mt-8 calculator-card">
+            <h2 class="text-2xl font-semibold mb-4 text-center text-gray-300">Account Summary</h2>
+             <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4 text-center items-center">
+                 <div>
+                    <label class="block text-sm font-medium text-gray-400">Initial Equity</label>
+                    <span id="initial-balance" class="text-lg font-semibold text-white">₹1,00,000.00</span>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-400">Equity Balance</label>
+                    <span id="equity-balance" class="text-lg font-semibold text-white"></span>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-400">Short Proceeds</label>
+                    <span id="short-proceeds" class="text-lg font-semibold text-white"></span>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="ledger-table">
+                    <thead>
+                        <tr>
+                            <th>Call</th>
+                            <th>Symbol</th>
+                            <th>Qty</th>
+                            <th>Price (₹)</th>
+                            <th>Amount (₹)</th>
+                            <th>P/L (₹)</th>
+                            <th>Round</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ledger-body">
+                        <!-- Rows will be injected by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="mt-8 text-center space-x-4">
+            <button id="logout" class="btn bg-gray-600 text-white hover:bg-gray-500 inline-block w-auto">Logout</button>
+        </div>
+    </div>
+
+    <div id="loader" class="flex items-center justify-center min-h-screen text-center text-2xl text-white">Loading Player Data...</div>
+
+    <!-- Final Summary Modal -->
+    <div id="final-summary-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 hidden z-50">
+        <div class="bg-gray-800 rounded-lg shadow-xl p-8 max-w-sm w-full text-center">
+            <h2 class="text-2xl font-bold text-white mb-4">Final Summary</h2>
+            <p class="text-gray-400 mb-6">All your positions have been liquidated. Your final net worth is:</p>
+            <div class="bg-gray-900 rounded-lg p-4 mb-6">
+                <p id="final-net-worth" class="text-4xl font-bold text-green-400">₹0.00</p>
+            </div>
+            <p class="text-gray-500 text-sm mb-6">Thank you for taking part in the Warangal Trading Ring!</p>
+            <button id="close-summary-btn" class="btn btn-primary w-full">Finish</button>
+        </div>
+    </div>
+
+
+    <script type="module">
+    // --- Firebase Imports ---
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, onSnapshot, writeBatch, getDocs, addDoc, serverTimestamp, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // --- Firebase Config ---
+    const firebaseConfig = typeof __firebase_config !== 'undefined'
+        ? JSON.parse(__firebase_config)
+        : {
+            apiKey: "AIzaSyBMX0otf01Gq7phSuuMix3CvzQaJJ5Cax0",
+            authDomain: "wtr-finwiz.firebaseapp.com",
+            projectId: "wtr-finwiz",
+            storageBucket: "wtr-finwiz.firebasestorage.app",
+            messagingSenderId: "343897117079",
+            appId: "1:343897117079:web:6d2a490c7ca743dcbf34d2",
+            measurementId: "G-BK6WYWHLWX"
+        };
+
+    // --- Firebase Initialization ---
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    // --- DOM Elements ---
+    const appContainer = document.getElementById('app-container');
+    const loader = document.getElementById('loader');
+    const playerRollEl = document.getElementById('player-roll');
+    const gamePhaseEl = document.getElementById('game-phase');
+    const longStockTickerEl = document.getElementById('long-stock-ticker');
+    const longQuantityEl = document.getElementById('long-quantity');
+    const longPriceEl = document.getElementById('long-price');
+    const logBuyBtn = document.getElementById('log-buy');
+    const logSellBtn = document.getElementById('log-sell');
+    const longResultEl = document.getElementById('long-result');
+    const shortStockTickerEl = document.getElementById('short-stock-ticker');
+    const shortQuantityEl = document.getElementById('short-quantity');
+    const shortPriceEl = document.getElementById('short-price');
+    const logShortBtn = document.getElementById('log-short');
+    const logCoverBtn = document.getElementById('log-cover');
+    const shortResultEl = document.getElementById('short-result');
+    const initialBalanceEl = document.getElementById('initial-balance');
+    const equityBalanceEl = document.getElementById('equity-balance'); // <<< UI element for balance
+    const shortProceedsEl = document.getElementById('short-proceeds'); // <<< UI element for short proceeds
+    const ledgerBodyEl = document.getElementById('ledger-body');
+    const logoutBtn = document.getElementById('logout');
+    const roundNumberEl = document.getElementById('round-number');
+    const marketTable = document.getElementById('market-table');
+    const longTotalAmountEl = document.getElementById('long-total-amount');
+    const shortTotalAmountEl = document.getElementById('short-total-amount');
+    const finalSummaryModal = document.getElementById('final-summary-modal');
+    const finalNetWorthEl = document.getElementById('final-net-worth');
+    const closeSummaryBtn = document.getElementById('close-summary-btn');
+    const longPortfolioBody = document.getElementById('long-portfolio-body');
+    const shortPortfolioBody = document.getElementById('short-portfolio-body');
+
+    // --- State Variables ---
+    const MAIN_GAME_INITIAL_BALANCE = 100000; // <<< MAKE SURE THIS MATCHES player.html and index.js
+    const MAX_SHORT_LIMIT = 50000;
+    let currentInitialBalance = MAIN_GAME_INITIAL_BALANCE;
+    let transactions = []; // Full list of transactions from Firestore listener
+    let openShorts = {}; // Locally calculated open positions { qty, totalCredit }
+    let openLongs = {}; // Locally calculated open positions { qty, totalCost }
+    let currentPlayerRoll = '';
+    let unsubscribePlayerTransactions, unsubscribeMarket, unsubscribeGameState, unsubscribePlayerSummary; // <<< NEW listener variable
+    let marketDataMap = new Map();
+    let currentGameStatus = 'pending';
+    let currentActiveRound = null;
+
+
+    // --- Functions ---
+    const formatCurrency = (amount, withSign = false) => {
+        // ... (formatCurrency function remains the same as your latest version) ...
+        const num = Number(amount);
+        if (isNaN(num)) return '-';
+        if (!withSign && Math.abs(num) < 0.001) return '₹0.00';
+        if (withSign && Math.abs(num) < 0.001) return '-';
+
+        const formatted = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(num));
+        const value = formatted.replace('₹',''); // Remove symbol
+
+        if (withSign) {
+             if (num > 0) return `+${value}`;
+             if (num < 0) return `-${value}`;
+             return '-';
+        }
+        return '₹' + value; // Add symbol back for display values
+    };
+
+    const displayMarketData = (marketInfo) => {
+        // ... (displayMarketData function remains the same) ...
+        const tableHead = marketTable.querySelector('thead');
+        const tableBody = marketTable.querySelector('tbody');
+        roundNumberEl.textContent = marketInfo.round || 'N/A';
+        tableHead.innerHTML = ''; tableBody.innerHTML = '';
+        const data = marketInfo.data;
+        if (!data || data.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="6" class="p-4 text-center">Waiting for market data...</td></tr>'; return;
+        }
+        const headers = Object.keys(data[0]);
+        const symbolHeader = headers.find(h => h.toUpperCase() === 'COMPANY_CODE' || h.toUpperCase() === 'SYMBOL');
+        const priceHeader = headers.find(h => h.toUpperCase() === 'VALUE' || h.toUpperCase() === 'PRICE');
+        if (!symbolHeader || !priceHeader) {
+             console.error("CSV must have COMPANY_CODE/Symbol and VALUE/Price columns.");
+             tableBody.innerHTML = '<tr><td colspan="6" class="p-4 text-center">Market data format is invalid.</td></tr>'; return;
+        }
+        marketDataMap.clear();
+        data.forEach(row => {
+            const symbolKey = row[symbolHeader]; const priceValue = row[priceHeader];
+            if (symbolKey && priceValue != null) marketDataMap.set(String(symbolKey).toUpperCase(), parseFloat(priceValue));
+        });
+        const displayHeaders = headers.filter(h => h.toLowerCase() !== 'round' && h.trim() !== ''); // Filter empty headers too
+        const headerRow = document.createElement('tr');
+        displayHeaders.forEach(header => {
+            const th = document.createElement('th'); th.className = 'px-6 py-3'; th.textContent = header.replace(/_/g, ' '); headerRow.appendChild(th);
+        });
+        tableHead.appendChild(headerRow);
+        data.forEach(row => {
+            const tr = document.createElement('tr'); tr.className = 'bg-gray-800 border-b border-gray-700';
+            displayHeaders.forEach(header => {
+                const td = document.createElement('td'); td.className = 'px-6 py-4'; td.textContent = row[header] || '-'; tr.appendChild(td);
+            });
+            tableBody.appendChild(tr);
+        });
+        renderPortfolio(); // Update portfolio display whenever market data changes
+    };
+
+    // Renders the portfolio tables based on locally calculated openLongs and openShorts
+    const renderPortfolio = () => {
+        // ... (renderPortfolio function remains the same as your latest version) ...
+         longPortfolioBody.innerHTML = '';
+         shortPortfolioBody.innerHTML = '';
+         let hasLong = false;
+         let hasShort = false;
+
+         // Populate Long Positions
+         for (const symbol in openLongs) {
+             if (openLongs[symbol].qty > 0.001) { // Check for floating point residuals
+                 hasLong = true;
+                 const position = openLongs[symbol];
+                 const marketPrice = marketDataMap.get(symbol);
+                 const avgBuyPrice = position.qty > 0 ? position.totalCost / position.qty : 0;
+                 const currentValue = marketPrice !== undefined ? marketPrice * position.qty : NaN;
+                 const unrealizedPnl = marketPrice !== undefined ? (marketPrice - avgBuyPrice) * position.qty : NaN;
+
+                 const row = longPortfolioBody.insertRow();
+                 const pnlClass = isNaN(unrealizedPnl) ? '' : (unrealizedPnl >= 0 ? 'text-pnl-profit' : 'text-pnl-loss');
+
+                 row.innerHTML = `
+                     <td>${symbol}</td>
+                     <td>${position.qty}</td>
+                     <td>${formatCurrency(avgBuyPrice)}</td>
+                     <td>${isNaN(currentValue) ? '-' : formatCurrency(currentValue)}</td>
+                     <td class="font-semibold ${pnlClass}">${isNaN(unrealizedPnl) ? '-' : formatCurrency(unrealizedPnl, true)}</td>
+                 `;
+             }
+         }
+         if (!hasLong) {
+             longPortfolioBody.innerHTML = '<tr><td colspan="5" class="p-4 text-center">No long positions open.</td></tr>';
+         }
+
+         // Populate Short Positions
+         for (const symbol in openShorts) {
+              if (openShorts[symbol].qty > 0.001) {
+                 hasShort = true;
+                 const position = openShorts[symbol];
+                 const marketPrice = marketDataMap.get(symbol);
+                 // <<< FIX: Use totalCredit, not credit >>>
+                 const avgShortPrice = position.qty > 0 ? position.totalCredit / position.qty : 0;
+                 const currentValue = marketPrice !== undefined ? marketPrice * position.qty : NaN; // Cost to cover
+                 const unrealizedPnl = marketPrice !== undefined ? (avgShortPrice - marketPrice) * position.qty : NaN;
+
+                 const row = shortPortfolioBody.insertRow();
+                 const pnlClass = isNaN(unrealizedPnl) ? '' : (unrealizedPnl >= 0 ? 'text-pnl-profit' : 'text-pnl-loss');
+
+                 row.innerHTML = `
+                     <td>${symbol}</td>
+                     <td>${position.qty}</td>
+                     <td>${formatCurrency(avgShortPrice)}</td>
+                     <td>${isNaN(currentValue) ? '-' : formatCurrency(currentValue)}</td>
+                     <td class="font-semibold ${pnlClass}">${isNaN(unrealizedPnl) ? '-' : formatCurrency(unrealizedPnl, true)}</td>
+                 `;
+               }
+         }
+         if (!hasShort) {
+             shortPortfolioBody.innerHTML = '<tr><td colspan="5" class="p-4 text-center">No short positions open.</td></tr>';
+         }
+    };
+
+    // <<< MODIFIED: Recalculates POSITIONS and LEDGER PNL ONLY, reads balance from elsewhere >>>
+    const recalculatePositionsAndLedger = () => {
+        // --- Step 1: Recalculate open positions and P/L for each transaction ---
+        const tempOpenLongs = {};
+        const tempOpenShorts = {};
+        const transactionsWithPnl = []; // For ledger display
+
+        // Use the globally updated 'transactions' array
+        transactions.sort((a,b) => (a.timestamp?.toMillis() || 0) - (b.timestamp?.toMillis() || 0));
+
+        transactions.forEach(tx => {
+            // Defensively copy and ensure numeric types
+            const newTx = {...tx};
+            const symbol = String(newTx.symbol || '').toUpperCase();
+            const qty = Number(newTx.qty || 0);
+            const price = Number(newTx.price || 0);
+            const amount = Number(newTx.amount || 0);
+            let pnl = 0; // PNL for this specific closing transaction
+
+             if (!symbol || qty <= 0 || price < 0 || amount < 0) {
+                 console.warn("Skipping invalid transaction data during recalculation:", newTx);
+                 return; // Skip this invalid transaction
+             }
+
+            // --- Logic to calculate PNL for ledger and update temporary positions ---
+            // (This logic is identical to the one in your Cloud Function's recalculateFullPlayerState)
+            if (newTx.type === 'BUY') {
+                if (!tempOpenLongs[symbol]) tempOpenLongs[symbol] = { qty: 0, totalCost: 0 };
+                tempOpenLongs[symbol].qty += qty;
+                tempOpenLongs[symbol].totalCost += amount;
+            } else if (newTx.type === 'SELL') {
+                if (tempOpenLongs[symbol] && tempOpenLongs[symbol].qty > 0) {
+                    const avgBuyPrice = tempOpenLongs[symbol].qty > 0 ? tempOpenLongs[symbol].totalCost / tempOpenLongs[symbol].qty : 0;
+                    const sellQty = Math.min(qty, tempOpenLongs[symbol].qty);
+                    pnl = (price - avgBuyPrice) * sellQty;
+                    tempOpenLongs[symbol].qty -= sellQty;
+                    tempOpenLongs[symbol].totalCost -= avgBuyPrice * sellQty;
+                    if(tempOpenLongs[symbol].qty <= 0.001) delete tempOpenLongs[symbol];
+                }
+            } else if (newTx.type === 'SHORT') {
+                if (!tempOpenShorts[symbol]) tempOpenShorts[symbol] = { qty: 0, totalCredit: 0 };
+                tempOpenShorts[symbol].qty += qty;
+                tempOpenShorts[symbol].totalCredit += amount;
+            } else if (newTx.type === 'COVER') {
+                if (tempOpenShorts[symbol] && tempOpenShorts[symbol].qty > 0) {
+                    const avgShortPrice = tempOpenShorts[symbol].qty > 0 ? tempOpenShorts[symbol].totalCredit / tempOpenShorts[symbol].qty : 0;
+                    const coverQty = Math.min(qty, tempOpenShorts[symbol].qty);
+                    pnl = (avgShortPrice - price) * coverQty;
+                    tempOpenShorts[symbol].qty -= coverQty;
+                    tempOpenShorts[symbol].totalCredit -= avgShortPrice * coverQty;
+                    if(tempOpenShorts[symbol].qty <= 0.001) delete tempOpenShorts[symbol];
+                }
+            }
+            newTx.pnl = pnl; // Add calculated PNL to the transaction object for the ledger
+            transactionsWithPnl.push(newTx);
+        });
+
+        // --- Step 2: Update global open positions state ---
+        // These are needed for validation in logTransaction and for renderPortfolio
+        openLongs = tempOpenLongs;
+        openShorts = tempOpenShorts;
+
+        // --- Step 3: Update UI (Ledger and Portfolio ONLY) ---
+        // Balances (equityBalanceEl, shortProceedsEl) are updated by the separate participant listener
+
+        // Render Ledger
+        ledgerBodyEl.innerHTML = '';
+        if (transactionsWithPnl.length === 0) {
+             ledgerBodyEl.innerHTML = '<tr><td colspan="6" class="p-4 text-center">No transactions yet.</td></tr>';
+        } else {
+            [...transactionsWithPnl].reverse().forEach(tx => {
+                const row = document.createElement('tr');
+                let pnlCell = '<td>-</td>';
+                 if (tx.pnl !== undefined && Math.abs(tx.pnl) > 0.001 && (tx.type === 'SELL' || tx.type === 'COVER')) {
+                    const pnlClass = tx.pnl >= 0 ? 'text-pnl-profit' : 'text-pnl-loss';
+                    pnlCell = `<td class="font-semibold ${pnlClass}">${formatCurrency(tx.pnl, true)}</td>`;
+                }
+                row.innerHTML = `
+                    <td class="font-semibold text-${String(tx.type || '').toLowerCase()}">${tx.type || 'N/A'}</td>
+                    <td>${tx.symbol || 'N/A'}</td>
+                    <td>${tx.qty || 0}</td>
+                    <td>${formatCurrency(tx.price || 0)}</td>
+                    <td>${formatCurrency(tx.amount || 0)}</td>
+                    ${pnlCell}
+                    <td>${tx.round || '-'}</td> `;
+                ledgerBodyEl.appendChild(row);
+            });
+        }
+
+        // Render Portfolio
+        renderPortfolio();
+    };
+
+    // <<< MODIFIED: Reads balance from UI element for validation >>>
+    function getCurrentEquityBalance() {
+        const currentEquityText = equityBalanceEl.textContent; // Read from the UI
+        // Use parseFloat with careful parsing to handle currency symbols/commas
+        return currentEquityText ? parseFloat(currentEquityText.replace(/[^0-9.-]+/g,"")) : currentInitialBalance;
+    }
+     // <<< NEW: Reads short proceeds from UI element for validation >>>
+    function getCurrentShortProceeds() {
+        const currentProceedsText = shortProceedsEl.textContent; // Read from the UI
+        return currentProceedsText ? parseFloat(currentProceedsText.replace(/[^0-9.-]+/g,"")) : 0;
+    }
+
+
+    async function logTransaction(type) {
+        // ... (Game status check remains the same) ...
+         if ((currentGameStatus === 'ended' || String(currentActiveRound) === '5') && (type === 'BUY' || type === 'SHORT')) {
+             const resultEl = (type === 'BUY' || type === 'SELL') ? longResultEl : shortResultEl;
+             resultEl.innerHTML = `<span>Cannot open new positions in Round 5 or after game ends.</span>`;
+             resultEl.className = 'result-area loss'; return;
+         }
+
+        let symbolEl, quantityEl, priceEl, resultEl, totalAmountEl;
+        if (type === 'BUY' || type === 'SELL') [symbolEl, quantityEl, priceEl, resultEl, totalAmountEl] = [longStockTickerEl, longQuantityEl, longPriceEl, longResultEl, longTotalAmountEl];
+        else [symbolEl, quantityEl, priceEl, resultEl, totalAmountEl] = [shortStockTickerEl, shortQuantityEl, shortPriceEl, shortResultEl, shortTotalAmountEl];
+
+        const symbol = symbolEl.value.trim().toUpperCase();
+        const quantity = parseFloat(quantityEl.value);
+        const price = parseFloat(priceEl.value); // Price is read-only, should be correct
+
+        if (!symbol || isNaN(quantity) || isNaN(price) || quantity <= 0 || price <= 0) { /* ... error handling ... */ resultEl.innerHTML = '<span>Enter valid code & quantity. Price is auto-filled.</span>'; resultEl.className = 'result-area loss'; return; }
+        const marketPrice = marketDataMap.get(symbol);
+        if (marketPrice === undefined) { /* ... error handling ... */ resultEl.innerHTML = `<span>Invalid code. Not in current market data.</span>`; resultEl.className = 'result-area loss'; return; }
+        if (Math.abs(price - marketPrice) > 0.01) { /* ... price mismatch error ... */ resultEl.innerHTML = `<span>Price mismatch error. Market price: ${formatCurrency(marketPrice)}</span>`; priceEl.value = marketPrice; updateTotalAmount(quantityEl, priceEl, totalAmountEl); resultEl.className = 'result-area loss'; return; }
+
+        const amount = quantity * price;
+
+        // --- MODIFIED Validation ---
+        const currentEquity = getCurrentEquityBalance(); // Get balance from UI (updated by listener)
+        const currentShortsHeld = getCurrentShortProceeds(); // Get proceeds from UI (updated by listener)
+
+        // Use locally calculated open positions (openLongs, openShorts) for quantity checks
+        if (type === 'SELL' && (!openLongs[symbol] || openLongs[symbol].qty < quantity)) { /* ... error ... */ resultEl.innerHTML = `<span>Cannot sell. You only own ${openLongs[symbol]?.qty || 0}.</span>`; resultEl.className = 'result-area loss'; return; }
+        if (type === 'COVER' && (!openShorts[symbol] || openShorts[symbol].qty < quantity)) { /* ... error ... */ resultEl.innerHTML = `<span>Cannot cover. You only shorted ${openShorts[symbol]?.qty || 0}.</span>`; resultEl.className = 'result-area loss'; return; }
+
+        // Use balance read from UI for financial checks
+        if (type === 'BUY' && amount > currentEquity) { /* ... error ... */ resultEl.innerHTML = '<span>Insufficient Equity Balance.</span>'; resultEl.className = 'result-area loss'; return; }
+        if (type === 'SHORT' && (currentShortsHeld + amount) > MAX_SHORT_LIMIT) { // Assuming 1x Initial Balance Limit
+             resultEl.innerHTML = `<span>Cannot short. Exceeds short limit (${formatCurrency(MAX_SHORT_LIMIT)}).</span>`;
+             resultEl.className = 'result-area loss'; return;
+        }
+
+        if (type === 'COVER') {
+            const avgShortPrice = (openShorts[symbol] && openShorts[symbol].qty > 0) ? openShorts[symbol].totalCredit / openShorts[symbol].qty : 0;
+            const pnl = (avgShortPrice - price) * quantity;
+            if (pnl < 0 && Math.abs(pnl) > currentEquity) { /* ... error ... */ resultEl.innerHTML = `<span>Cannot Cover. Loss of ${formatCurrency(Math.abs(pnl))} exceeds equity.</span>`; resultEl.className = 'result-area loss'; return; }
+        }
+        // --- End Validation ---
+
+
+        // Log to Firestore
+        try {
+            const transactionsColRef = collection(db, 'participants', currentPlayerRoll, 'transactions');
+            await addDoc(transactionsColRef, {
+                 type,
+                 symbol,
+                 qty: quantity,
+                 price,
+                 amount,
+                 timestamp: serverTimestamp(),
+                 round: currentActiveRound // <<< Store the round number
+             });
+            resultEl.innerHTML = `<span>${type} logged successfully!</span>`;
+            resultEl.className = 'result-area profit';
+            [symbolEl, quantityEl, priceEl].forEach(el => el.value = ''); // Clear inputs
+            totalAmountEl.textContent = formatCurrency(0); // Reset total display
+
+            // No need to call recalculateAndRender here, the transaction listener will trigger it.
+
+        } catch (error) {
+            console.error("Error logging transaction:", error);
+            resultEl.innerHTML = '<span>Could not log transaction. Check console.</span>';
+            resultEl.className = 'result-area loss';
+        }
+    }
+
+
+    async function handleLogout(){
+         // Confirmation message can be updated if desired
+         if (confirm("Are you sure you want to log out?")) {  //All your open SHORT positions will be liquidated at current market prices. LONG positions will remain.
+            logoutBtn.disabled = true; logoutBtn.textContent = 'Logging Out...'; // Update button text
+            try {
+                const transactionsColRef = collection(db, 'participants', currentPlayerRoll, 'transactions');
+                // Use locally calculated open positions for liquidation
+                // const longsToLiquidate = { ...openLongs }; // No longer needed
+                const shortsToLiquidate = { ...openShorts };
+                const liquidationPromises = [];
+
+                // <<< START CHANGE: Comment out or delete this loop >>>
+                /*
+                for (const symbol in longsToLiquidate) {
+                   if (longsToLiquidate[symbol].qty > 0.001) {
+                       const marketPrice = marketDataMap.get(symbol);
+                       if (marketPrice !== undefined) {
+                           const qty = longsToLiquidate[symbol].qty; const amount = qty * marketPrice;
+                           liquidationPromises.push(addDoc(transactionsColRef, { type: 'SELL', symbol, qty, price: marketPrice, amount, timestamp: serverTimestamp(), autoLiquidate: true, round: currentActiveRound }));
+                       } else console.warn(`Could not find market price for ${symbol} during long liquidation.`);
+                   }
+                }
+                */
+                // <<< END CHANGE >>>
+
+                // Keep this loop for liquidating shorts
+                for (const symbol in shortsToLiquidate) {
+                    if (shortsToLiquidate[symbol].qty > 0.001) {
+                       const marketPrice = marketDataMap.get(symbol);
+                        if (marketPrice !== undefined) {
+                           const qty = shortsToLiquidate[symbol].qty; const amount = qty * marketPrice;
+                           liquidationPromises.push(addDoc(transactionsColRef, { type: 'COVER', symbol, qty, price: marketPrice, amount, timestamp: serverTimestamp(), autoLiquidate: true, round: currentActiveRound }));
+                        } else console.warn(`Could not find market price for ${symbol} during short liquidation.`);
+                   }
+                }
+
+                await Promise.all(liquidationPromises);
+
+                // Wait for Cloud Function to potentially process liquidation trades
+                setTimeout(async () => {
+                    try {
+                        // Fetch the final balance from Firestore (will reflect covered shorts)
+                        const participantDocRef = doc(db, 'participants', currentPlayerRoll);
+                        const finalDocSnap = await getDoc(participantDocRef);
+                        const finalData = finalDocSnap.exists() ? finalDocSnap.data() : {};
+                        // Note: finalCalculatedEquity will NOT reflect the value of remaining long positions here
+                        const finalCalculatedEquity = finalData.currentBalance ?? getCurrentEquityBalance();
+
+                        finalNetWorthEl.textContent = formatCurrency(finalCalculatedEquity);
+                        const finalPnl = finalCalculatedEquity - currentInitialBalance;
+                        finalNetWorthEl.className = `text-4xl font-bold ${finalPnl >= 0 ? 'text-green-400' : 'text-red-400'}`;
+                        finalSummaryModal.classList.remove('hidden');
+
+                    } catch(finalReadError) { /* ... error handling ... */
+                         console.error("Error reading final balance after liquidation:", finalReadError);
+                         const fallbackEquity = getCurrentEquityBalance();
+                         finalNetWorthEl.textContent = formatCurrency(fallbackEquity);
+                         const finalPnl = fallbackEquity - currentInitialBalance;
+                         finalNetWorthEl.className = `text-4xl font-bold ${finalPnl >= 0 ? 'text-green-400' : 'text-red-400'}`;
+                         finalSummaryModal.classList.remove('hidden');
+                    }
+                }, 4000); // Keep delay
+
+            } catch(error) { /* ... error handling ... */
+                 console.error("Error during logout liquidation:", error);
+                 alert("An error occurred during liquidation. Please try again.");
+                 logoutBtn.disabled = false; logoutBtn.textContent = 'Logout & Liquidate'; // Restore original text
+            }
+        }
+    }
+
+    async function autoCoverShortPositions() {
+        console.log("Game has ended. Automatically covering all open short positions...");
+        try {
+            const transactionsColRef = collection(db, 'participants', currentPlayerRoll, 'transactions');
+            // Use locally calculated open positions for liquidation
+            const shortsToLiquidate = { ...openShorts };
+            const liquidationPromises = [];
+
+            // Keep this loop for liquidating shorts
+            for (const symbol in shortsToLiquidate) {
+                if (shortsToLiquidate[symbol].qty > 0.001) {
+                   const marketPrice = marketDataMap.get(symbol); // Uses prices from the LAST active round
+                    if (marketPrice !== undefined) {
+                       const qty = shortsToLiquidate[symbol].qty; 
+                       const amount = qty * marketPrice;
+                       console.log(`Auto-covering ${qty} of ${symbol} at ${marketPrice}`);
+                       liquidationPromises.push(addDoc(transactionsColRef, { 
+                           type: 'COVER', 
+                           symbol, 
+                           qty, 
+                           price: marketPrice, 
+                           amount, 
+                           timestamp: serverTimestamp(), 
+                           autoLiquidate: true, // Mark as auto-liquidated
+                           round: 'ENDGAME' // Use a special round marker
+                       }));
+                    } else {
+                        // If market data isn't found (e.g., no round was ever set), it can't liquidate.
+                        console.warn(`Could not find market price for ${symbol} during auto-liquidation.`);
+                    }
+               }
+            }
+
+            await Promise.all(liquidationPromises);
+            console.log("All open short positions have been auto-covered.");
+            // The Firestore 'onSnapshot' listener for transactions will automatically
+            // trigger recalculatePositionsAndLedger() and update the UI.
+
+        } catch(error) {
+             console.error("Error during auto-liquidation of shorts:", error);
+             // You could show an error in one of the result areas if needed
+             shortResultEl.innerHTML = `<span>Error auto-covering shorts. Check console.</span>`;
+             shortResultEl.className = 'result-area loss';
+        }
+    }
+    
+    function updateTotalAmount(quantityEl, priceEl, totalAmountEl) {
+        // ... (updateTotalAmount function remains the same) ...
+        const quantity = parseFloat(quantityEl.value) || 0;
+        const price = parseFloat(priceEl.value) || 0;
+        const total = quantity * price;
+        totalAmountEl.textContent = formatCurrency(total);
+    }
+
+    // <<< MODIFIED: Now takes currentActiveRound from global state >>>
+    function setTradeButtonState(status, round) {
+        const isEnded = (status === 'ended');
+        const isRound5 = (String(round) === '5'); // Check if it's round 5 specifically
+        logBuyBtn.disabled = isEnded || isRound5;
+        logShortBtn.disabled = isEnded || isRound5;
+        // Sell and Cover buttons remain enabled even in round 5 or if ended, to allow closing positions
+        logSellBtn.disabled = false; // Always enabled unless explicitly disabled elsewhere
+        logCoverBtn.disabled = false; // Always enabled unless explicitly disabled elsewhere
+    }
+
+    function handleGameStateChange(gameState) {
+        // ... (handleGameStateChange remains the same) ...
+         const oldStatus = currentGameStatus;
+        const newStatus = gameState.status || 'pending';
+         const newInitialBalance = gameState.initialBalance || MAIN_GAME_INITIAL_BALANCE;
+         currentActiveRound = gameState.activeRound || null; // Update global round
+
+         currentGameStatus = newStatus;
+         // Only update currentInitialBalance if it changed *and* there are no transactions
+         // This prevents messing up calculations if initial balance changes mid-game
+         if (newInitialBalance !== currentInitialBalance && transactions.length === 0) {
+             currentInitialBalance = newInitialBalance;
+         }
+
+         gamePhaseEl.textContent = `(${currentGameStatus.toUpperCase()} Phase)`;
+         initialBalanceEl.textContent = formatCurrency(currentInitialBalance);
+
+         setTradeButtonState(currentGameStatus, currentActiveRound); // Pass round here
+
+         // Recalculate if initial balance might have changed
+         recalculatePositionsAndLedger();
+
+         if (newStatus === 'ended' && oldStatus !== 'ended') {
+             // The game *just* changed to 'ended', trigger auto-cover
+             autoCoverShortPositions(); 
+         }
+    }
+
+    // --- App Initialization ---
+    window.addEventListener('DOMContentLoaded', async () => {
+       currentPlayerRoll = localStorage.getItem('wtrPlayerRoll');
+       if (!currentPlayerRoll) { window.location.href = 'player.html'; return; }
+
+       playerRollEl.textContent = `Player: ${currentPlayerRoll}`;
+       initialBalanceEl.textContent = formatCurrency(currentInitialBalance); // Display initial default
+
+       try {
+           await signInAnonymously(auth);
+
+           // <<< NEW: Listener for Player Summary Document >>>
+           const participantDocRef = doc(db, 'participants', currentPlayerRoll);
+           if(unsubscribePlayerSummary) unsubscribePlayerSummary(); // Cleanup previous listener
+           unsubscribePlayerSummary = onSnapshot(participantDocRef, (docSnap) => {
+               if (docSnap.exists()) {
+                   const data = docSnap.data();
+                   // Update UI directly from Firestore summary fields
+                   equityBalanceEl.textContent = formatCurrency(data.currentBalance ?? currentInitialBalance);
+                   shortProceedsEl.textContent = formatCurrency(data.shortProceedsHeld ?? 0);
+                   // Optionally update initial balance display if needed, though handleGameStateChange also does this
+                   initialBalanceEl.textContent = formatCurrency(currentInitialBalance);
+               } else {
+                   // Player doc doesn't exist? Should not happen after login/signup
+                   console.error("Participant document not found for:", currentPlayerRoll);
+                   equityBalanceEl.textContent = formatCurrency(currentInitialBalance);
+                   shortProceedsEl.textContent = formatCurrency(0);
+               }
+           }, (error) => {
+                console.error("Error listening to player summary:", error);
+                // Show initial balance as fallback on error
+                equityBalanceEl.textContent = formatCurrency(currentInitialBalance);
+                shortProceedsEl.textContent = formatCurrency(0);
+           });
+
+           // --- Existing Listeners (modified slightly) ---
+
+           // Listener for Game State (Now fetches transactions AFTER state known)
+           const gameStateRef = doc(db, 'market', 'gameState');
+           if(unsubscribeGameState) unsubscribeGameState();
+           unsubscribeGameState = onSnapshot(gameStateRef, (docSnap) => {
+               let initialGameState = { status: 'active', initialBalance: MAIN_GAME_INITIAL_BALANCE, activeRound: null };
+               if (docSnap.exists()) {
+                   initialGameState = docSnap.data();
+               } else {
+                    console.warn("gameState document not found, using defaults.");
+               }
+               handleGameStateChange(initialGameState); // Apply initial state
+
+               // NOW fetch transactions, ensuring calculations use correct initialBalance
+               const transactionsColRef = collection(db, 'participants', currentPlayerRoll, 'transactions');
+               if(unsubscribePlayerTransactions) unsubscribePlayerTransactions(); // Use specific name
+               unsubscribePlayerTransactions = onSnapshot(transactionsColRef, (snapshot) => {
+                   transactions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                   recalculatePositionsAndLedger(); // Render based on new transactions
+                   if(loader.style.display !== 'none') {
+                       loader.style.display = 'none'; appContainer.style.display = 'block';
+                   }
+               }, (error) => { /* ... error handling ... */ });
+
+           }, (error) => { /* ... error handling ... */ });
+
+           // Listener for Market data
+           const marketDocRef = doc(db, 'market', 'currentRound');
+           if(unsubscribeMarket) unsubscribeMarket();
+           unsubscribeMarket = onSnapshot(marketDocRef, (docSnap) => {
+               if (docSnap.exists()) {
+                   const marketInfo = docSnap.data();
+                   displayMarketData(marketInfo);
+                   currentActiveRound = marketInfo.round || null; // Update global round
+                   setTradeButtonState(currentGameStatus, currentActiveRound); // Update buttons
+               } else { /* ... handle no market data ... */
+                   roundNumberEl.textContent = 'N/A';
+                   marketTable.querySelector('tbody').innerHTML = '<tr><td colspan="6" class="p-4 text-center">Waiting for panel to start a round...</td></tr>';
+                   marketDataMap.clear(); currentActiveRound = null; setTradeButtonState(currentGameStatus, null); renderPortfolio(); // Clear portfolio too
+               }
+           }, (error) => { /* ... error handling ... */ });
+
+       } catch(error) { /* ... error handling ... */
+            console.error("Error initializing app:", error);
+            loader.style.display = 'flex'; appContainer.style.display = 'none';
+            if (error.code === 'auth/invalid-api-key') { loader.textContent = 'Error: Firebase API Key is not valid.'; }
+            else { loader.textContent = 'Error: Could not load player data.'; }
+       }
+    });
+
+    // --- Event Listeners ---
+    logBuyBtn.addEventListener('click', () => logTransaction('BUY'));
+    logSellBtn.addEventListener('click', () => logTransaction('SELL'));
+    logShortBtn.addEventListener('click', () => logTransaction('SHORT'));
+    logCoverBtn.addEventListener('click', () => logTransaction('COVER'));
+    logoutBtn.addEventListener('click', handleLogout);
+
+    closeSummaryBtn.addEventListener('click', () => {
+        // Unsubscribe from all listeners
+        if(unsubscribePlayerTransactions) unsubscribePlayerTransactions();
+        if(unsubscribeMarket) unsubscribeMarket();
+        if(unsubscribeGameState) unsubscribeGameState();
+        if(unsubscribePlayerSummary) unsubscribePlayerSummary(); // <<< Unsubscribe new listener
+        localStorage.removeItem('wtrPlayerRoll');
+        window.location.href = 'thankyou.html';
+    });
+
+    // Input listeners remain the same
+    longStockTickerEl.addEventListener('input', () => { /* ... */
+        const ticker = longStockTickerEl.value.trim().toUpperCase();
+        if (marketDataMap.has(ticker)) { longPriceEl.value = marketDataMap.get(ticker); }
+        else { longPriceEl.value = ''; }
+        updateTotalAmount(longQuantityEl, longPriceEl, longTotalAmountEl);
+    });
+    shortStockTickerEl.addEventListener('input', () => { /* ... */
+        const ticker = shortStockTickerEl.value.trim().toUpperCase();
+        if (marketDataMap.has(ticker)) { shortPriceEl.value = marketDataMap.get(ticker); }
+        else { shortPriceEl.value = ''; }
+        updateTotalAmount(shortQuantityEl, shortPriceEl, shortTotalAmountEl);
+    });
+    longQuantityEl.addEventListener('input', () => updateTotalAmount(longQuantityEl, longPriceEl, longTotalAmountEl));
+    shortQuantityEl.addEventListener('input', () => updateTotalAmount(shortQuantityEl, shortPriceEl, shortTotalAmountEl));
+
+</script>
+</body>
+</html>

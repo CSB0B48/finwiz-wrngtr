@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Player Monitor - WTR</title>
+    <link rel="icon" type="image/png" href="FinWiz_Logo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .dashboard-card {
+            background-color: #1f2937; border-radius: 0.75rem;
+            padding: 2rem; border: 1px solid #374151;
+        }
+        .table-container { max-height: 70vh; overflow-y: auto; }
+        .data-table th, .data-table td {
+            padding: 0.75rem 1rem; text-align: left;
+            border-bottom: 1px solid #374151; white-space: nowrap; /* Prevent wrapping */
+        }
+        .data-table th {
+            background-color: #374151; color: #9ca3af;
+            font-size: 0.875rem; text-transform: uppercase;
+            position: sticky; top: 0; z-index: 10;
+        }
+        .data-table td { color: #d1d5db; }
+        .text-profit { color: #22c55e; }
+        .text-loss { color: #ef4444; }
+        .btn {
+            padding: 0.5rem 1rem; border-radius: 0.5rem;
+            font-weight: 500; text-align: center; cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+            border: 1px solid #4b5563; background-color: transparent; color: #d1d5db;
+            display: inline-block;
+            width: auto;
+        }
+        .btn:hover { background-color: #374151; }
+        .btn-refresh { background-color: #10b981; border-color: #10b981; color: white; }
+        .btn-refresh:hover { background-color: #059669; }
+        .btn-back { background-color: #6b7280; border-color: #6b7280; color: white; }
+        .btn-back:hover { background-color: #4b5563; }
+        .btn-danger { background-color: #dc2626; border-color: #dc2626; color: white; }
+        .btn-danger:hover { background-color: #b91c1c; }
+        .btn:disabled { background-color: #4b5563; border-color: #4b5563; cursor: not-allowed; opacity: 0.7; }
+
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 p-4 lg:p-8">
+
+    <div class="w-full max-w-7xl mx-auto">
+        <header class="mb-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-4xl font-bold text-white">Player Monitor</h1>
+                <p class="text-xl text-gray-400 mt-1">Live Leaderboard & Status</p>
+            </div>
+            <div class="space-x-2 sm:space-x-4 flex items-center">
+                <a href="control.html" class="btn btn-back">Back to Control Panel</a>
+                <button id="refresh-data" class="btn btn-refresh">Refresh Data</button>
+                <button id="delete-all-data" class="btn btn-danger">Delete All Player Data</button>
+            </div>
+        </header>
+
+        <!-- Leaderboard Section -->
+        <div class="dashboard-card mb-8">
+            <h2 class="text-2xl font-semibold text-white mb-4">Leaderboard</h2>
+            <div class="table-container">
+                <table class="w-full data-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Name</th>
+                            <th>Roll No</th>
+                            <th>Final Balance (₹)</th>
+                            <th>Total Profit (₹)</th>
+                            <th>Total Loss (₹)</th>
+                            <th>Net P/L (₹)</th>
+                            <th>Total Quantity (Trade)</th>
+                            <th>Trades</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-body">
+                        <!-- Leaderboard rows will be dynamically inserted here -->
+                        <tr><td colspan="8" class="p-4 text-center">Loading player data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Inactive Players Section -->
+        <div class="dashboard-card">
+            <h2 class="text-2xl font-semibold text-white mb-4">Inactive Players</h2>
+             <p class="text-sm text-gray-400 mb-4">Players who have signed up but have no transactions yet.</p>
+            <div class="table-container">
+                <table class="w-full data-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Roll No</th>
+                            <th>Email</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inactive-body">
+                       <!-- Inactive player rows will be dynamically inserted here -->
+                        <tr><td colspan="3" class="p-4 text-center">Loading player data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="loader" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center text-white text-xl hidden z-50">
+            Refreshing Data...
+        </div>
+        <div id="delete-loader" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center text-white text-xl hidden z-50">
+            Deleting All Player Data... This may take a moment.
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, getDocs, writeBatch, doc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Config ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyBMX0otf01Gq7phSuuMix3CvzQaJJ5Cax0",
+            authDomain: "wtr-finwiz.firebaseapp.com",
+            projectId: "wtr-finwiz",
+            storageBucket: "wtr-finwiz.firebasestorage.app",
+            messagingSenderId: "343897117079",
+            appId: "1:343897117079:web:6d2a490c7ca743dcbf34d2",
+            measurementId: "G-BK6WYWHLWX"
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        const INITIAL_BALANCE = 100000; // nks 
+
+        const leaderboardBody = document.getElementById('leaderboard-body');
+        const inactiveBody = document.getElementById('inactive-body');
+        const refreshBtn = document.getElementById('refresh-data');
+        const deleteAllBtn = document.getElementById('delete-all-data');
+        const loader = document.getElementById('loader');
+        const deleteLoader = document.getElementById('delete-loader');
+
+
+        //const INITIAL_BALANCE = 10000; nks commented it
+        let allPlayersData = []; 
+
+        const formatCurrency = (amount, noSymbol = false, withSign = false) => {
+            const num = Number(amount); 
+            if (isNaN(num)) return '-'; 
+            if (!withSign && num === 0) return '-'; 
+
+            const formatted = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(num));
+            const value = noSymbol ? formatted.replace('₹','') : formatted;
+
+            if (withSign) {
+                 if (num > 0) return `+${value}`;
+                 if (num < 0) return `-${value}`;
+                 return '-'; 
+            }
+            return value;
+        };
+
+
+       async function loadAndProcessPlayerData() {
+    loader.classList.remove('hidden'); // Show loader
+    leaderboardBody.innerHTML = '<tr><td colspan="9" class="p-4 text-center">Loading player summaries...</td></tr>'; // <<< Update colspan to 9
+    inactiveBody.innerHTML = '<tr><td colspan="3" class="p-4 text-center">Loading player summaries...</td></tr>';
+    refreshBtn.disabled = true;
+    deleteAllBtn.disabled = true;
+
+    try {
+        await signInAnonymously(auth); // Sign in to access Firestore
+
+        const participantsRef = collection(db, 'participants');
+        const participantsSnapshot = await getDocs(participantsRef);
+
+        // Read player data directly, including summaries calculated by the Cloud Function
+        const playersWithSummaries = participantsSnapshot.docs.map(doc => {
+             const data = doc.data();
+             return {
+                 id: doc.id,
+                 name: data.name || 'N/A',
+                 rollNumber: data.rollNumber || doc.id,
+                 email: data.email || 'N/A',
+                 // Read pre-calculated fields directly
+                 finalBalance: data.currentBalance ?? INITIAL_BALANCE,
+                 totalProfit: data.totalProfit ?? 0, // <<< READ FROM FIRESTORE
+                 totalLoss: data.totalLoss ?? 0,     // <<< READ FROM FIRESTORE
+                 netPnl: data.netPnl ?? 0,
+                 tradeCount: data.transactionCount ?? 0,
+                 totalQuantity: data.totalQuantity ?? 0 // <<< READ FROM FIRESTORE
+             };
+        });
+
+        // Separate players into active and inactive lists
+        let activePlayers = [];
+        let inactivePlayers = [];
+        playersWithSummaries.forEach(p => {
+            if (p.tradeCount > 0) {
+                activePlayers.push(p);
+            } else {
+                inactivePlayers.push(p);
+            }
+        });
+
+        // <<< MODIFIED SORTING LOGIC >>>
+        activePlayers.sort((a, b) => {
+             // 1. Sort by Final Balance (descending)
+             if (b.finalBalance !== a.finalBalance) {
+                 return b.finalBalance - a.finalBalance;
+             }
+             // 2. If Balance is same, sort by Total Profit (descending)
+             if (b.totalProfit !== a.totalProfit) {
+                 return b.totalProfit - a.totalProfit;
+             }
+             // 3. If Total Profit is same, sort by Total Quantity (ascending - less is better)
+             return a.totalQuantity - b.totalQuantity;
+        });
+        // <<< END MODIFIED SORTING LOGIC >>>
+
+
+        // --- Display Active Players Table ---
+        leaderboardBody.innerHTML = ''; // Clear previous table content
+        if (activePlayers.length > 0) {
+            activePlayers.forEach((player, index) => {
+                const row = leaderboardBody.insertRow(); // Add a new row to the table
+                const netPnlClass = player.netPnl >= 0 ? 'text-profit' : 'text-loss';
+                // Fill the row cells with player data
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${player.name}</td>
+                    <td>${player.rollNumber}</td>
+                    <td>${formatCurrency(player.finalBalance, true)}</td>
+                    <td class="text-profit">${formatCurrency(player.totalProfit, true)}</td> 
+                    <td class="text-loss">${formatCurrency(player.totalLoss, true)}</td> 
+                    <td class="${netPnlClass}">${formatCurrency(player.netPnl, true, true)}</td>
+                    <td>${player.totalQuantity}</td>
+                    <td>${player.tradeCount}</td>
+                `;
+            });
+        } else {
+            leaderboardBody.innerHTML = '<tr><td colspan="9" class="p-4 text-center">No active players yet.</td></tr>'; // <<< Update colspan to 9
+        }
+
+        // --- Display Inactive Players Table ---
+        inactiveBody.innerHTML = ''; // Clear previous table content
+        if(inactivePlayers.length > 0) {
+            inactivePlayers.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+            inactivePlayers.forEach(player => {
+                const row = inactiveBody.insertRow();
+                row.innerHTML = `
+                    <td>${player.name}</td>
+                    <td>${player.rollNumber}</td>
+                    <td>${player.email}</td>
+                `;
+            });
+        } else {
+             inactiveBody.innerHTML = '<tr><td colspan="3" class="p-4 text-center">No inactive players found.</td></tr>';
+        }
+
+    } catch (error) {
+        console.error("Error loading player summaries:", error);
+        leaderboardBody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-red-500">Error: Could not load data. Check console.</td></tr>`; // <<< Update colspan to 9
+        inactiveBody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-red-500">Error: Could not load data. Check console.</td></tr>`;
+    } finally {
+        loader.classList.add('hidden'); // Hide the loading overlay
+        refreshBtn.disabled = false;
+        deleteAllBtn.disabled = false;
+    }
+}
+        
+
+        async function deleteAllPlayerData() {
+             if (!confirm("ARE YOU ABSOLUTELY SURE?\nThis will permanently delete ALL participant profiles and transaction data. This action cannot be undone.")) return;
+             if (!confirm("SECOND CONFIRMATION: Please confirm again that you want to delete all player data.")) return;
+
+            deleteLoader.classList.remove('hidden');
+            deleteAllBtn.disabled = true;
+            refreshBtn.disabled = true;
+
+             try {
+                await signInAnonymously(auth); 
+                const participantsColRef = collection(db, 'participants');
+                const participantSnapshot = await getDocs(participantsColRef);
+                
+                const batchPromises = [];
+                let currentBatch = writeBatch(db);
+                let batchCounter = 0;
+                const MAX_BATCH_SIZE = 490; 
+
+                for (const participantDoc of participantSnapshot.docs) {
+                    const participantId = participantDoc.id;
+                    const transactionsColRef = collection(db, 'participants', participantId, 'transactions');
+                    const txSnapshot = await getDocs(transactionsColRef);
+
+                    txSnapshot.forEach(txDoc => {
+                        currentBatch.delete(txDoc.ref);
+                        batchCounter++;
+                        if (batchCounter >= MAX_BATCH_SIZE) {
+                            batchPromises.push(currentBatch.commit());
+                            currentBatch = writeBatch(db); 
+                            batchCounter = 0;
+                        }
+                    });
+
+                    currentBatch.delete(doc(db, 'participants', participantId));
+                    batchCounter++;
+                     if (batchCounter >= MAX_BATCH_SIZE) {
+                        batchPromises.push(currentBatch.commit());
+                        currentBatch = writeBatch(db); 
+                        batchCounter = 0;
+                    }
+                }
+
+                if (batchCounter > 0) {
+                     batchPromises.push(currentBatch.commit());
+                }
+
+                await Promise.all(batchPromises); 
+
+                alert("All player data successfully deleted.");
+                loadAndProcessPlayerData(); 
+
+            } catch (error) {
+                console.error("Error deleting all player data:", error);
+                alert("An error occurred while deleting data. Check the console for details.");
+            } finally {
+                deleteLoader.classList.add('hidden');
+                 deleteAllBtn.disabled = false;
+                 refreshBtn.disabled = false;
+            }
+        }
+
+        // --- Event Listeners ---
+        refreshBtn.addEventListener('click', loadAndProcessPlayerData);
+        deleteAllBtn.addEventListener('click', deleteAllPlayerData);
+        document.addEventListener('DOMContentLoaded', loadAndProcessPlayerData); 
+    </script>
+</body>
+</html>
+
